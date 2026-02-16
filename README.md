@@ -1,6 +1,6 @@
-# ManCaveScroller
+# OAI Fork (OpenAIScrollerOptimization)
 
-WiFi-controlled scrolling LED display built on ESP32. Set your message, color, speed, and brightness from any device on your network via a dark-themed web UI.
+Local fork of ManCaveScroller focused on optimization and maintainability. WiFi-controlled scrolling LED display built on ESP32 with web-based control for messages, color, speed, and brightness.
 
 ![ESP32](https://img.shields.io/badge/ESP32-PlatformIO-orange) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-5.1.1-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -120,6 +120,51 @@ Default brightness is 32/255 — conservative to keep current draw manageable. 2
 6. Press the **BOOT button** to enter config mode — WiFi reconnects, web UI becomes accessible
 7. Press **BOOT again** to exit config mode — WiFi off, settings applied, scrolling resumes
 
+## Contributor Checklist
+
+Use this quick map before opening a PR:
+
+- New API endpoint:
+  - `src/web_server.c` (handler + route registration)
+  - `include/settings.h` and `src/settings.c` if state must persist
+  - `include/web_page.h` if UI needs controls for the endpoint
+- UI changes:
+  - `include/web_page.h` (embedded HTML/CSS/JS)
+  - Keep request/response contracts aligned with `src/web_server.c`
+- New persistent setting:
+  - Add field in `include/settings.h`
+  - Add default + NVS load/save key handling in `src/settings.c`
+  - Return it from `/api/status` in `src/web_server.c`
+- Scrolling behavior/timing:
+  - `src/text_scroller.c` for rendering and speed behavior
+  - `src/main.c` for cycle transitions and content switching
+- Message rotation rules:
+  - `src/main.c` (`next_enabled_message`, cycle logic)
+  - `include/settings.h` for message count/shape changes
+- RSS behavior:
+  - `src/rss_fetcher.c` (fetch + parse + sanitize)
+  - `src/main.c` (`fetch_rss_feed`, `rss_advance`, interleave logic)
+  - `src/web_server.c` (`/api/rss`)
+- WiFi and config mode behavior:
+  - `src/wifi_manager.c` (AP/STA/radio lifecycle + captive DNS)
+  - `src/main.c` (BOOT button config-mode flow)
+- LED panel mapping/timing:
+  - `src/led_panel.c` (RMT timing, serpentine mapping, panel cols)
+  - `include/led_panel.h` (limits/default GPIO macro)
+- Font/glyph changes:
+  - `src/font.c`, `include/font.h`
+- Build/board configuration:
+  - `platformio.ini` (board/framework/build flags)
+  - `src/CMakeLists.txt` (component dependencies)
+
+Minimum validation before merge:
+
+- Build succeeds: `pio run`
+- API responses still parse in UI (`GET /api/status`, changed POST endpoints)
+- Scrolling is stable with WiFi off in STA mode
+- NVS migration/defaults still behave after reboot
+- Panel width (32/64/96/128) and brightness settings apply correctly
 ## License
 
 MIT
+
